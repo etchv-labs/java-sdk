@@ -72,7 +72,7 @@ final class FixtureServer implements AutoCloseable {
       assertEquals(
           "watermarks/" + f.get("media").getAsString() + (detection ? "/detect" : ""), route);
       if (!detection) assertTrue(text.contains("{\"asset\":\"example\"}"));
-      if (!detection || f.get("media").getAsString().equals("videos")) {
+      if (!detection) {
         String key = e.getRequestHeaders().getFirst("Idempotency-Key");
         assertNotNull(key);
         assertFalse(key.isBlank());
@@ -121,7 +121,9 @@ final class FixtureServer implements AutoCloseable {
     }
     if (json == null
         && List.of("embed-job", "detect-job", "deadline").contains(scenario)
-        && (method.equals("POST") || scenario.equals("deadline"))) {
+        && (method.equals("POST")
+            || scenario.equals("deadline")
+            || scenario.equals("detect-job") && counts.get(counter) == 1)) {
       status = 202;
       headers.set("Retry-After", "0.01");
       headers.set("Location", "https://untrusted.example/steal");
@@ -169,7 +171,7 @@ final class FixtureServer implements AutoCloseable {
     assertEquals(2, counts.get("retry/png/POST"));
     assertEquals(1, counts.get("failed/png/POST"));
     assertTrue(counts.get("embed-job/pdf/GET") >= 1);
-    assertTrue(counts.get("detect-job/mp4/GET") >= 1);
+    assertTrue(counts.get("detect-job/png/GET") >= 2);
   }
 
   public void close() {

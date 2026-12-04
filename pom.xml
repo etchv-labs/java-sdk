@@ -4,11 +4,11 @@
 
   <groupId>com.etchv</groupId>
   <artifactId>etchv-sdk</artifactId>
-  <version>1.7.0</version>
+  <version>2.0.0</version>
   <packaging>jar</packaging>
 
   <name>Etchv Java SDK</name>
-  <description>Official server-side Java client for the Etchv API: invisible watermarking and detection for images, PDFs and videos, plus assets, webhooks and storage destinations.</description>
+  <description>Official server-side Java client for the Etchv API: invisible watermarking and detection for images, PDFs and documents, plus assets, webhooks and storage destinations.</description>
   <url>https://etchv.com/docs</url>
   <inceptionYear>2026</inceptionYear>
 
@@ -38,7 +38,7 @@
     <connection>scm:git:https://github.com/etchv-labs/java-sdk.git</connection>
     <developerConnection>scm:git:ssh://git@github.com/etchv-labs/java-sdk.git</developerConnection>
     <url>https://github.com/etchv-labs/java-sdk</url>
-    <tag>v1.7.0</tag>
+    <tag>v2.0.0</tag>
   </scm>
 
   <issueManagement>

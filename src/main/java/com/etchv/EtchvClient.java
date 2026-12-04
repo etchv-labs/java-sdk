@@ -40,7 +40,7 @@ import javax.crypto.spec.SecretKeySpec;
  */
 public final class EtchvClient implements AutoCloseable {
   /** SDK version, also sent in the {@code User-Agent} header. */
-  public static final String VERSION = "1.7.0";
+  public static final String VERSION = "2.0.0";
 
   /** {@code User-Agent} header value sent with every request. */
   public static final String USER_AGENT = "etchv-java/" + VERSION;
@@ -52,7 +52,7 @@ public final class EtchvClient implements AutoCloseable {
   public static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(2);
 
   /**
-   * Maximum file size for embedding, in bytes (50 MB). The API rejects DOCX, PPTX and videos over
+   * Maximum file size for embedding, in bytes (50 MB). The API rejects DOCX and PPTX files over
    * 20 MB with status 413. A PDF has 1 to 2,000 pages, and its watermarked copy must fit in 95 MB
    * with 48 KB per page, so a 2,000-page PDF can be up to about 1 MB.
    */
@@ -60,7 +60,7 @@ public final class EtchvClient implements AutoCloseable {
 
   /**
    * Maximum file size for detection, in bytes (192 MB): the largest file Etchv delivers. Each kind
-   * keeps its own delivered limit (images 192 MB, PDFs 95 MB, DOCX, PPTX and video 100 MB).
+   * keeps its own delivered limit (images 192 MB, PDFs 95 MB, DOCX and PPTX 100 MB).
    */
   public static final int MAX_DETECTION_FILE_SIZE = 192 * 1024 * 1024;
 
@@ -740,7 +740,7 @@ public final class EtchvClient implements AutoCloseable {
    * @param id asset ID ({@code ast_…})
    * @param name display name
    * @param kind {@code source} or {@code watermarked}
-   * @param mediaType {@code image}, {@code document} or {@code video}
+   * @param mediaType {@code image} or {@code document}
    * @param format file format, for example {@code PNG}
    * @param contentType MIME type
    * @param sizeBytes file size
@@ -884,7 +884,7 @@ public final class EtchvClient implements AutoCloseable {
   private static final Pattern LINK_EVENT_ID = Pattern.compile("lev_[a-f0-9]{32}");
   private static final Pattern LINK_RECIPIENT_ID = Pattern.compile("lrc_[a-f0-9]{32}");
   private static final Pattern IDEMPOTENCY_KEY = Pattern.compile("[A-Za-z0-9_-]{8,128}");
-  private static final Set<String> MEDIA = Set.of("images", "documents", "videos");
+  private static final Set<String> MEDIA = Set.of("images", "documents");
   private static final Set<String> ASSET_FILTERS =
       Set.of("limit", "cursor", "kind", "media_type", "watermark_id");
 
@@ -980,7 +980,7 @@ public final class EtchvClient implements AutoCloseable {
    *
    * @param uploadId session ID ({@code upl_…}); send it as the {@code upload_id} form field
    *     instead of {@code file}
-   * @param kind {@code image}, {@code document}, {@code video} or {@code detect}
+   * @param kind {@code image}, {@code document} or {@code detect}
    * @param filename sanitized file name
    * @param size file size in bytes
    * @param status {@code received} once the upload succeeded
@@ -996,7 +996,7 @@ public final class EtchvClient implements AutoCloseable {
    *
    * <p>The signed URL carries its own authorization, so the API key is never sent to it.
    *
-   * @param kind {@code image}, {@code document}, {@code video} or {@code detect}
+   * @param kind {@code image}, {@code document} or {@code detect}
    * @param file file bytes (at least 1 byte)
    * @param filename file name, or null for {@code file}
    * @return the received session
@@ -1005,8 +1005,8 @@ public final class EtchvClient implements AutoCloseable {
    */
   public UploadSession uploadFile(String kind, byte[] file, String filename)
       throws InterruptedException {
-    if (!Set.of("image", "document", "video", "detect").contains(kind))
-      throw new IllegalArgumentException("kind must be image, document, video or detect");
+    if (!Set.of("image", "document", "detect").contains(kind))
+      throw new IllegalArgumentException("kind must be image, document or detect");
     if (file == null || file.length == 0)
       throw new IllegalArgumentException("file must contain at least 1 byte");
     var request = new LinkedHashMap<String, Object>();
@@ -1234,22 +1234,6 @@ public final class EtchvClient implements AutoCloseable {
   }
 
   /**
-   * Watermarks a video and waits for the verified result.
-   *
-   * @param file MP4, MOV, WebM, Matroska, MPEG or AVI bytes (1 byte to 20 MB)
-   * @param data non-empty forensic JSON object
-   * @param options request options, or null
-   * @return the watermarked file
-   * @throws EtchvException on API, transport or deadline failure
-   * @throws InterruptedException if the thread is interrupted
-   * @see #embedImage
-   */
-  public EmbedResult embedVideo(byte[] file, Map<String, ?> data, Options options)
-      throws InterruptedException {
-    return embed("videos", file, data, options);
-  }
-
-  /**
    * Detects a watermark in an image.
    *
    * <p>A dropped connection is retried with the same idempotency key (generated when null) until
@@ -1290,28 +1274,14 @@ public final class EtchvClient implements AutoCloseable {
     return detect("documents", file, options);
   }
 
-  /**
-   * Detects watermarks in a video, frame by frame. Uses a durable job: generates an idempotency
-   * key, retries transient failures and polls until the client deadline.
-   *
-   * @param file delivered MP4, MOV, WebM, Matroska, MPEG or AVI bytes (1 byte to 100 MB)
-   * @param options request options (storage options are not allowed), or null
-   * @return detection result
-   * @throws EtchvException on API, transport or deadline failure
-   * @throws InterruptedException if the thread is interrupted
-   */
-  public DetectionResult detectVideo(byte[] file, Options options) throws InterruptedException {
-    return detect("videos", file, options);
-  }
-
   // ---------------------------------------------------------------- Async jobs
 
   /**
    * Submits a background watermarking job ({@code POST /watermarks/{media}/async}) and returns
    * its job receipt without waiting for processing.
    *
-   * @param media {@code images}, {@code documents} or {@code videos}
-   * @param file file bytes (1 byte to 50 MB; DOCX, PPTX and videos up to 20 MB)
+   * @param media {@code images} or {@code documents}
+   * @param file file bytes (1 byte to 50 MB; DOCX and PPTX up to 20 MB)
    * @param data non-empty forensic JSON object
    * @param options request options, or null; an idempotency key is generated when absent, but
    *     persist your own to recover a lost receipt. {@link Options#activeContent()} applies to
@@ -1333,9 +1303,9 @@ public final class EtchvClient implements AutoCloseable {
   /**
    * Submits a background detection job ({@code POST /watermarks/{media}/detect/async}).
    *
-   * @param media {@code images}, {@code documents} or {@code videos}
-   * @param file delivered file bytes (images up to 192 MB, PDFs up to 95 MB, DOCX, PPTX and videos
-   *     up to 100 MB)
+   * @param media {@code images} or {@code documents}
+   * @param file delivered file bytes (images up to 192 MB, PDFs up to 95 MB, DOCX and PPTX up to
+   *     100 MB)
    * @param options request options (storage options are not allowed), or null
    * @param webhookId optional webhook endpoint ID ({@code wh_…}), or null
    * @return JSON job receipt
@@ -3229,7 +3199,7 @@ public final class EtchvClient implements AutoCloseable {
   /**
    * When a link's copies are made ({@code prepare}).
    *
-   * <p>{@link #ON_CREATE} is the API default for video and PDFs over 5 pages, {@link #ON_OPEN}
+   * <p>{@link #ON_CREATE} is the API default for PDFs over 5 pages, {@link #ON_OPEN}
    * for images, shorter PDFs and other documents. Links for allowed domains always use {@link
    * #ON_OPEN}.
    */
@@ -3421,7 +3391,7 @@ public final class EtchvClient implements AutoCloseable {
    * @param url what you send to your recipients
    * @param name shown to recipients
    * @param assetId source asset ({@code ast_…})
-   * @param mediaType {@code image}, {@code document} or {@code video}
+   * @param mediaType {@code image} or {@code document}
    * @param status {@code active}, {@code revoked}, {@code expired} or {@code unavailable} (the
    *     source file was deleted or expired, so no new copies are made)
    * @param prepare {@code on_open} or {@code on_create}
@@ -3476,7 +3446,7 @@ public final class EtchvClient implements AutoCloseable {
    * What a link's copies would cost, from {@link #estimateLink}.
    *
    * @param assetId source asset
-   * @param mediaType {@code image}, {@code document} or {@code video}
+   * @param mediaType {@code image} or {@code document}
    * @param prepare when copies would be made
    * @param creditsPerCopy credits each copy takes
    * @param estimatedCredits every listed recipient's copy, or null for allowed domains
@@ -3871,11 +3841,7 @@ public final class EtchvClient implements AutoCloseable {
   }
 
   private static String defaultFilename(String media) {
-    return switch (media) {
-      case "documents" -> "document.pdf";
-      case "videos" -> "video.mp4";
-      default -> "image.png";
-    };
+    return media.equals("documents") ? "document.pdf" : "image.png";
   }
 
   private EmbedResult embed(String media, byte[] file, Map<String, ?> data, Options options)
@@ -3890,7 +3856,7 @@ public final class EtchvClient implements AutoCloseable {
     if (file != null && file.length > MAX_DETECTION_FILE_SIZE)
       throw new IllegalArgumentException(
           "file must contain 1 byte to " + MAX_DETECTION_FILE_SIZE / (1024 * 1024) + " MB");
-    if (!media.equals("videos") && file != null && file.length > SYNC_DETECTION_MAX_SIZE) {
+    if (file != null && file.length > SYNC_DETECTION_MAX_SIZE) {
       // Synchronous image and PDF detection stops at 95 MB; larger delivered files run as a job,
       // which keeps its result like any job.
       var receipt =
@@ -3913,14 +3879,7 @@ public final class EtchvClient implements AutoCloseable {
   private String uploadIdFor(String media, byte[] file, boolean detect, String filename)
       throws InterruptedException {
     if (file == null || file.length <= largeFileThreshold) return null;
-    String kind =
-        detect
-            ? "detect"
-            : switch (media) {
-              case "documents" -> "document";
-              case "videos" -> "video";
-              default -> "image";
-            };
+    String kind = detect ? "detect" : media.equals("documents") ? "document" : "image";
     return uploadFile(kind, file, filename).uploadId();
   }
 
@@ -3932,7 +3891,7 @@ public final class EtchvClient implements AutoCloseable {
           "file must contain 1 byte to " + limit / (1024 * 1024) + " MB");
     if (options == null) options = new Options();
     checkActiveContent(media, data, options);
-    boolean durable = data != null || media.equals("videos");
+    boolean durable = data != null;
     // Image and document detection answer in the request; the API replays them for the same key.
     boolean resend = !durable;
     if (options.keepResult() != null && !resend)
@@ -3950,20 +3909,19 @@ public final class EtchvClient implements AutoCloseable {
             options.accelerator(),
             options.activeContent(),
             options.keepResult());
-    boolean detectionJob = data == null && media.equals("videos");
     String uploadId = keyedUpload(media, file, data == null, filename, idempotency);
     // The client deadline starts with the first request, after the first upload; a resend after a
     // new upload stays within it.
     long started = System.nanoTime();
     try {
-      return request(path, file, uploadId, data, sent, durable, detectionJob, resend, started);
+      return request(path, file, uploadId, data, sent, durable, false, resend, started);
     } catch (EtchvException e) {
       if (!resend || uploadId == null || !"upload_consumed".equals(e.code)) throw e;
     }
     // A dropped detection consumed the upload and kept no result (keepResult false): the API
     // re-runs it on the same bytes, so upload them again and resend with the same key.
     uploadId = keyedUpload(media, file, true, filename, idempotency);
-    return request(path, file, uploadId, data, sent, durable, detectionJob, resend, started);
+    return request(path, file, uploadId, data, sent, durable, false, resend, started);
   }
 
   /** {@link #uploadIdFor}, with the request's key on a failure so the caller can resend with it. */
@@ -4386,21 +4344,6 @@ public final class EtchvClient implements AutoCloseable {
       case "image/vnd.adobe.photoshop" ->
           s.startsWith("8BPS\0\1") ? "psd" : s.startsWith("8BPS\0\2") ? "psb" : null;
       case "application/pdf" -> s.startsWith("%PDF-") ? "pdf" : null;
-      case "video/mp4", "video/quicktime" ->
-          s.length() >= 8 && s.substring(4, 8).equals("ftyp")
-              ? (mime.equals("video/mp4") ? "mp4" : "mov")
-              : null;
-      case "video/webm", "video/x-matroska" ->
-          s.startsWith("\u001a\u0045\u00df\u00a3")
-              ? (mime.equals("video/webm") ? "webm" : "mkv")
-              : null;
-      case "video/mpeg" -> s.startsWith("\0\0\u0001\u00ba") ? "mpg" : null;
-      case "video/mp2t" ->
-          b.length > 376 && b[0] == 0x47 && b[188] == 0x47 && b[376] == 0x47 ? "ts" : null;
-      case "video/x-msvideo" ->
-          s.startsWith("RIFF") && s.length() >= 12 && s.substring(8, 12).equals("AVI ")
-              ? "avi"
-              : null;
       case "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ->
           s.startsWith("PK\u0003\u0004") ? "docx" : null;
       case "application/vnd.openxmlformats-officedocument.presentationml.presentation" ->

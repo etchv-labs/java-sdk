@@ -1,19 +1,19 @@
 # Etchv Java SDK
 
-Server-side Java client for [Etchv](https://etchv.com): embed and detect invisible forensic watermarks in images, PDFs and videos.
+Server-side Java client for [Etchv](https://etchv.com): embed and detect invisible forensic watermarks in images, PDFs and documents.
 
 ## Install
 
 Maven:
 
 ```xml
-<dependency><groupId>com.etchv</groupId><artifactId>etchv-sdk</artifactId><version>1.7.0</version></dependency>
+<dependency><groupId>com.etchv</groupId><artifactId>etchv-sdk</artifactId><version>2.0.0</version></dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("com.etchv:etchv-sdk:1.7.0")
+implementation("com.etchv:etchv-sdk:2.0.0")
 ```
 
 Requires Java 21+. `EtchvClient` is thread-safe; create one and close it on shutdown.
@@ -40,10 +40,10 @@ class Example {
 }
 ```
 
-Image and PDF uploads are limited to 50 MB; DOCX, PPTX and video uploads to 20 MB. A PDF has 1 to 2,000
+Image and PDF uploads are limited to 50 MB; DOCX and PPTX uploads to 20 MB. A PDF has 1 to 2,000
 pages, and its watermarked copy must fit in 95 MB with 48 KB per page, so a 2,000-page PDF can be up to about
-1 MB. Detection takes the files Etchv delivered: up to 192 MB for images, 95 MB for PDFs and 100 MB for DOCX,
-PPTX and video.
+1 MB. Detection takes the files Etchv delivered: up to 192 MB for images, 95 MB for PDFs and 100 MB for DOCX
+and PPTX.
 
 ## Large files
 
@@ -195,12 +195,12 @@ API and transport failures throw the unchecked `EtchvClient.EtchvException` with
 response), `requestId()`, `idempotencyKey()`, `detail()` and `isGone()` (HTTP 410). Include the request ID when
 contacting support.
 
-Durable operations (embedding, video detection, async submissions and job results) retry HTTP 429, 502, 503 and
+Durable operations (embedding, async submissions and job results) retry HTTP 429, 502, 503 and
 504 with the same idempotency key until the client deadline; rate-limited responses wait for `Retry-After` (up to
 5 s per wait). Structured errors include the API's message in `getMessage()` and expose `code()` (for example
 `rate_limited` or `concurrency_limited`), `detailMessage()` and `limit()`; a 429 also carries `retryAfter()`.
 
-These calls also retry a dropped connection within the client deadline: embedding, `detectVideo`, `submitEmbed`,
+These calls also retry a dropped connection within the client deadline: embedding, `submitEmbed`,
 `submitDetection`, `getEmbedResult`, `getDetectionResult`, `submitBatch`, `submitBatchZip`, `getBatch`,
 `waitForBatch`, `cancelBatch`, `listBatches`, `createLink`, `detectImage`, `detectDocument`, `downloadAsset`,
 `downloadStorageDelivery` and `downloadBatchArchive`. Other calls throw status 0.

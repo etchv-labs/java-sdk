@@ -36,12 +36,12 @@ final class AsyncTest {
     server.start();
     try {
       var client = new EtchvClient("test-key", "http://127.0.0.1:" + server.getAddress().getPort(), Duration.ofSeconds(2));
-      for (String media : List.of("images", "documents", "videos")) {
+      for (String media : List.of("images", "documents")) {
         var options = new EtchvClient.Options("file", "stable_test_key");
         assertEquals("queued", client.submitEmbed(media, new byte[]{1,2,3}, Map.of("asset", "test"), new EtchvClient.Options("file", "stable_test_key", "dst_" + "c".repeat(32), "a b/#file.pdf"), webhook).get("status").getAsString());
         assertEquals("queued", client.submitDetection(media, new byte[]{1,2,3}, options, webhook).get("status").getAsString());
       }
-      assertEquals(6, calls.size()); assertTrue(failures.isEmpty(), failures.toString());
+      assertEquals(4, calls.size()); assertTrue(failures.isEmpty(), failures.toString());
     } finally { server.stop(0); }
   }
 }

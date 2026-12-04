@@ -225,9 +225,6 @@ final class RetriesTest {
                   PNG, java.util.Map.of("a", 1), new EtchvClient.Options().withKeepResult(false)));
       assertThrows(
           IllegalArgumentException.class,
-          () -> client.detectVideo(PNG, new EtchvClient.Options().withKeepResult(true)));
-      assertThrows(
-          IllegalArgumentException.class,
           () ->
               client.submitDetection(
                   "images", PNG, new EtchvClient.Options().withKeepResult(false), null));

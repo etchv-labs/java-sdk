@@ -27,7 +27,6 @@ public final class ContractTest {
           var result =
               switch (f.get("media").getAsString()) {
                 case "documents" -> c.embedDocument(bytes, data, options);
-                case "videos" -> c.embedVideo(bytes, data, options);
                 default -> c.embedImage(bytes, data, options);
               };
           check(
@@ -37,7 +36,6 @@ public final class ContractTest {
           var d =
               switch (f.get("media").getAsString()) {
                 case "documents" -> c.detectDocument(bytes, options);
-                case "videos" -> c.detectVideo(bytes, options);
                 default -> c.detectImage(bytes, options);
               };
           check(d.watermarked() && d.units().size() == 2);
@@ -61,11 +59,7 @@ public final class ContractTest {
               "bad-units",
               "deadline")) {
         String ext =
-            switch (scenario) {
-              case "embed-job" -> "pdf";
-              case "detect-job" -> "mp4";
-              default -> "png";
-            };
+            scenario.equals("embed-job") ? "pdf" : "png";
         byte[] bytes = null;
         for (var f : formats)
           if (f.getAsJsonObject().get("extension").getAsString().equals(ext))
@@ -80,7 +74,7 @@ public final class ContractTest {
           try {
             switch (scenario) {
               case "embed-job" -> c.embedDocument(bytes, data, opts);
-              case "detect-job" -> c.detectVideo(bytes, opts);
+              case "detect-job" -> c.getDetectionResult("req_" + "b".repeat(64));
               case "bad-detection", "bad-units" -> c.detectImage(bytes, opts);
               default -> c.embedImage(bytes, data, opts);
             }

@@ -121,7 +121,7 @@ final class AcceleratorTest {
                   .withAccelerator(EtchvClient.Accelerator.CPU);
           c.submitEmbed("documents", PNG, Map.of("a", 1), options, webhook);
           c.submitDetection(
-              "videos",
+              "documents",
               PNG,
               new EtchvClient.Options(null, null).withAccelerator(EtchvClient.Accelerator.GPU),
               null);
@@ -171,7 +171,7 @@ final class AcceleratorTest {
           for (var call :
               List.<org.junit.jupiter.api.function.Executable>of(
                   () -> c.embedImage(PNG, Map.of("a", 1), remove),
-                  () -> c.submitEmbed("videos", PNG, Map.of("a", 1), remove, null),
+                  () -> c.submitEmbed("images", PNG, Map.of("a", 1), remove, null),
                   () -> c.detectDocument(PNG, remove)))
             assertEquals(
                 "activeContent applies to PDF documents only",
@@ -184,7 +184,7 @@ final class AcceleratorTest {
       for (var call :
           List.<org.junit.jupiter.api.function.Executable>of(
               () -> unreachable.embedImage(PNG, Map.of("a", 1), remove),
-              () -> unreachable.submitEmbed("videos", PNG, Map.of("a", 1), remove, null)))
+              () -> unreachable.submitEmbed("images", PNG, Map.of("a", 1), remove, null)))
         assertThrows(IllegalArgumentException.class, call);
     }
     assertEquals(
@@ -195,14 +195,14 @@ final class AcceleratorTest {
   }
 
   @Test
-  void durableJobsPollResultWithoutRepeatingQueryAndReadJobAccelerator() throws Exception {
+  void detectionResultsPollAndReadJobAccelerator() throws Exception {
     var paths = new CopyOnWriteArrayList<String>();
     var result =
         withServer(
             e -> {
               paths.add(e.getRequestURI().toString());
-              if (e.getRequestMethod().equals("POST")) {
-                assertEquals("accelerator=gpu", e.getRequestURI().getRawQuery());
+              assertNull(e.getRequestURI().getRawQuery());
+              if (paths.size() == 1) {
                 e.getResponseHeaders().set("Retry-After", "0.01");
                 send(
                     e,
@@ -210,15 +210,10 @@ final class AcceleratorTest {
                     "application/json",
                     ("{\"request_id\":\"" + JOB + "\"}").getBytes(StandardCharsets.UTF_8));
               } else {
-                assertNull(e.getRequestURI().getRawQuery());
                 send(e, 200, "application/json", detection("cpu"));
               }
             },
-            c ->
-                c.detectVideo(
-                    PNG,
-                    new EtchvClient.Options("v.mp4", null)
-                        .withAccelerator(EtchvClient.Accelerator.GPU)));
+            c -> c.getDetectionResult(JOB));
     assertEquals("/watermarks/detection-jobs/" + JOB + "/result", paths.get(1));
     assertEquals(EtchvClient.Accelerator.CPU, result.accelerator());
   }
