@@ -209,7 +209,7 @@ These calls also retry a dropped connection within the client deadline: embeddin
 the first result without charging again. A retry the API reports as still running (409 `request_in_progress`, or
 `upload_in_use` for a file sent through an upload) waits and is sent again; 409 `replay_expired` or `request_failed`
 throw with that `code()`. The API keeps the result 24 hours for this; pass `options.withKeepResult(false)` to keep
-nothing (except for a PDF over 32 pages: it is detected as a job, whose result is kept 24 hours like any job result), and a retry then runs detection again at no charge, after the SDK uploads the file again if it went through
+nothing, and a retry then runs detection again at no charge, after the SDK uploads the file again if it went through
 an upload. The detection requests, resends included, stay within one client timeout counted from the first send;
 uploading the file again is bounded like any upload. Exceptions from a keyed call carry its
 `idempotencyKey()`, so you can resend it yourself. A batch archive starts again from the beginning.
